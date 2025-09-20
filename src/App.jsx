@@ -13,7 +13,20 @@ const files = import.meta.glob("/src/tissues/*", { eager: true, as: "url" });
 function toLabel(path) {
   const base = path.split("/").pop() || "";
   const name = base.replace(/\.[^.]+$/, "");
-  return name.replace(/[-_]+/g, " ").trim();
+
+  let cleanName = name;
+
+  // Remove view suffixes with optional numbers (top-1, side-2, cross, etc.)
+  const viewSuffixes = ['top', 'side', 'cross', 'longitudinal', 'transverse', 'view', 'section'];
+  viewSuffixes.forEach(suffix => {
+    // Remove suffix with optional number: -top-1, -top-2, -top, etc.
+    cleanName = cleanName.replace(new RegExp(`-${suffix}(-\\d+)?$`, 'i'), '');
+  });
+
+  // Remove any remaining numbered suffixes (-1, -2, -3, etc.)
+  cleanName = cleanName.replace(/-\d+$/, '');
+
+  return cleanName.replace(/[-_]+/g, " ").trim();
 }
 
 // Prepare a dataset [{ url, name }]
@@ -85,16 +98,17 @@ export default function App() {
 
   if (dataset.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center p-6">
-        <div className="max-w-2xl w-full text-center">
-          <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-white/20 p-12">
-            <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl mx-auto mb-8 flex items-center justify-center">
-              <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
+      <div className="min-h-screen bg-base-200 flex items-center justify-center p-4">
+        <div className="card w-96 bg-base-100 shadow-xl">
+          <div className="card-body items-center text-center">
+            <div className="text-6xl mb-4">🧬</div>
+            <h1 className="card-title text-2xl">Tissue Trainer</h1>
+            <p>Add images to get started</p>
+            <div className="alert alert-info">
+              <div className="text-sm">
+                Place files in <kbd className="kbd kbd-sm">src/tissues/</kbd>
+              </div>
             </div>
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-6">Tissue Trainer</h1>
-            <p className="text-gray-600 text-lg leading-relaxed">Add some images to <code className="bg-gray-100 px-2 py-1 rounded font-mono text-sm">src/tissues/</code> (e.g., <code className="bg-gray-100 px-2 py-1 rounded font-mono text-sm">skeletal-muscle.jpg</code>). The tissue name is derived from the filename.</p>
           </div>
         </div>
       </div>
@@ -102,164 +116,129 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-      <div className="max-w-6xl mx-auto p-6">
-        <header className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-            </div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Tissue Trainer</h1>
+    <div className="min-h-screen bg-base-200">
+      <div className="container mx-auto p-4">
+        {/* Header */}
+        <div className="navbar bg-base-100 rounded-box shadow-lg mb-6">
+          <div className="navbar-start">
+            <h1 className="btn btn-ghost text-xl font-bold">🧬 Tissue Trainer</h1>
           </div>
-          <div className="bg-white/80 backdrop-blur-sm px-6 py-3 rounded-2xl border border-white/20 shadow-lg">
-            <div className="text-sm text-gray-500">Score</div>
-            <div className="text-2xl font-bold text-gray-900">{stats.correct}<span className="text-gray-400">/{stats.total}</span></div>
-          </div>
-        </header>
-
-        <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-xl border border-white/20 overflow-hidden">
-          <div className="flex flex-col lg:flex-row">
-            <div className="lg:w-1/2 w-full p-8">
-              <div className="aspect-square overflow-hidden rounded-2xl border-2 border-gray-100 bg-gradient-to-br from-gray-50 to-gray-100 shadow-inner relative group">
-                {current && (
-                  <img
-                    src={current.url}
-                    alt={current.name}
-                    className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
-                    draggable={false}
-                  />
-                )}
-                <div className="absolute top-4 left-4">
-                  <div className="bg-black/20 backdrop-blur-sm text-white px-3 py-1 rounded-full text-sm font-medium">
-                    {idx + 1} / {cards.length}
-                  </div>
-                </div>
-              </div>
-              <div className="mt-6 flex items-center justify-center">
-                <button
-                  onClick={reshuffle}
-                  className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-xl transition-colors font-medium text-gray-700"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
-                  Reshuffle Deck
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:w-1/2 w-full p-8 bg-gradient-to-br from-white/50 to-gray-50/50">
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-lg font-semibold text-gray-800 mb-3">What tissue is this?</label>
-                  <input
-                    autoFocus
-                    value={guess}
-                    onChange={(e) => setGuess(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') check(); }}
-                    placeholder="Enter tissue name..."
-                    className="w-full px-6 py-4 text-lg rounded-2xl border-2 border-gray-200 focus:border-indigo-500 focus:outline-none transition-colors bg-white/80 backdrop-blur-sm"
-                  />
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <button
-                    onClick={check}
-                    className="col-span-1 px-6 py-3 rounded-xl bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                  >
-                    Check
-                  </button>
-                  <button
-                    onClick={() => setRevealed((r) => !r)}
-                    className="col-span-1 px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold hover:from-amber-600 hover:to-orange-600 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                  >
-                    {revealed ? "Hide" : "Reveal"}
-                  </button>
-                  <button
-                    onClick={next}
-                    className="col-span-1 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-semibold hover:from-indigo-600 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
-                  >
-                    Next
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <label className="inline-flex items-center gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={requireExact}
-                      onChange={(e) => setRequireExact(e.target.checked)}
-                      className="w-5 h-5 rounded border-2 border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                    />
-                    <span className="font-medium text-gray-700">Require exact match</span>
-                  </label>
-                  <div className="flex items-center gap-2">
-                    {result === "correct" && (
-                      <div className="flex items-center gap-2 bg-green-100 text-green-800 px-4 py-2 rounded-xl font-semibold">
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                        </svg>
-                        Correct!
-                      </div>
-                    )}
-                    {result === "incorrect" && (
-                      <div className="flex items-center gap-2 bg-red-100 text-red-800 px-4 py-2 rounded-xl font-semibold">
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                        </svg>
-                        Try again
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {revealed && (
-                  <div className="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-6 shadow-inner">
-                    <div className="text-sm font-semibold uppercase tracking-wide text-amber-700 mb-2">Answer</div>
-                    <div className="text-2xl font-bold text-amber-900">{current?.name}</div>
-                  </div>
-                )}
-
-                <details className="bg-gray-50/80 rounded-2xl p-6 border border-gray-200">
-                  <summary className="cursor-pointer select-none font-semibold text-gray-700 flex items-center gap-2">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    Tips & Instructions
-                  </summary>
-                  <div className="mt-4 space-y-3 text-gray-600">
-                    <div className="flex items-start gap-3">
-                      <div className="w-2 h-2 bg-indigo-500 rounded-full mt-2 flex-shrink-0"></div>
-                      <div>File names determine answers. Example: <code className="bg-white px-2 py-1 rounded font-mono text-sm">simple-columnar-epithelium.png</code> → <strong>"simple columnar epithelium"</strong></div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <div className="w-2 h-2 bg-purple-500 rounded-full mt-2 flex-shrink-0"></div>
-                      <div>Toggle <strong>Require exact match</strong> to practice strict spelling and precision.</div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <div className="w-2 h-2 bg-green-500 rounded-full mt-2 flex-shrink-0"></div>
-                      <div>Use <strong>Reshuffle Deck</strong> to reset your progress and randomize the order.</div>
-                    </div>
-                  </div>
-                </details>
+          <div className="navbar-end">
+            <div className="stats bg-base-200">
+              <div className="stat py-2 px-4">
+                <div className="stat-title text-xs">Score</div>
+                <div className="stat-value text-lg">{stats.correct}/{stats.total}</div>
               </div>
             </div>
           </div>
         </div>
 
-        <footer className="mt-8 text-center">
-          <div className="inline-flex items-center gap-2 bg-white/60 backdrop-blur-sm px-4 py-2 rounded-xl text-sm text-gray-600 border border-white/30">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-            </svg>
-            Built with Vite + React + Tailwind CSS
+        {/* Main Content */}
+        <div className="card lg:card-side bg-base-100 shadow-xl">
+          <figure className="lg:w-1/2">
+            <div className="w-96 h-96 bg-base-200 relative overflow-hidden border border-gray-200 mx-auto flex-shrink-0">
+              {current && (
+                <img
+                  src={current.url}
+                  alt={current.name}
+                  className="absolute inset-0 w-full h-full object-cover object-center"
+                  draggable={false}
+                />
+              )}
+              <div className="badge badge-primary absolute top-3 right-3 z-10">
+                {idx + 1} / {cards.length}
+              </div>
+            </div>
+          </figure>
+
+          <div className="card-body lg:w-1/2">
+            <h2 className="card-title">What tissue is this?</h2>
+
+            <div className="form-control">
+              <input
+                autoFocus
+                value={guess}
+                onChange={(e) => setGuess(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') check(); }}
+                placeholder="Enter your answer..."
+                className="input input-bordered w-full"
+              />
+            </div>
+
+            <div className="card-actions justify-between">
+              <button onClick={check} className="btn btn-primary flex-1">
+                Check Answer
+              </button>
+              <button
+                onClick={() => setRevealed((r) => !r)}
+                className="btn btn-secondary"
+              >
+                {revealed ? "Hide" : "Reveal"}
+              </button>
+              <button onClick={next} className="btn btn-accent">
+                Next →
+              </button>
+            </div>
+
+            {/* Feedback */}
+            <div className="min-h-[2rem]">
+              {result === "correct" && (
+                <div className="flex items-center gap-2 text-green-700 bg-green-50 px-3 py-1 rounded-md text-sm">
+                  ✓ Correct!
+                </div>
+              )}
+              {result === "incorrect" && (
+                <div className="flex items-center gap-2 text-red-700 bg-red-50 px-3 py-1 rounded-md text-sm">
+                  ✗ Try again!
+                </div>
+              )}
+              {revealed && (
+                <div className="bg-blue-50 border border-blue-200 rounded-md px-3 py-2">
+                  <div className="text-xs text-blue-600 font-medium">Answer:</div>
+                  <div className="text-sm font-semibold text-blue-900">{current?.name}</div>
+                </div>
+              )}
+            </div>
+
+            {/* Settings */}
+            <div className="divider"></div>
+            <div className="space-y-2">
+              <div className="form-control">
+                <label className="label cursor-pointer">
+                  <span className="label-text">Require exact match</span>
+                  <input
+                    type="checkbox"
+                    checked={requireExact}
+                    onChange={(e) => setRequireExact(e.target.checked)}
+                    className="checkbox checkbox-primary"
+                  />
+                </label>
+              </div>
+
+              <button onClick={reshuffle} className="btn btn-ghost btn-sm w-full">
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Reshuffle Cards
+              </button>
+            </div>
           </div>
-        </footer>
+        </div>
+
+        {/* Tips */}
+        <div className="card bg-base-100 shadow-lg mt-6">
+          <div className="card-body">
+            <h3 className="card-title text-base">How it works:</h3>
+            <ul className="list-disc list-inside space-y-1 text-sm">
+              <li>Filename becomes the answer (e.g., <kbd className="kbd kbd-xs">cardiac-muscle.jpg</kbd> → "cardiac muscle")</li>
+              <li>Multiple views supported: <kbd className="kbd kbd-xs">tissue-name-top.jpg</kbd>, <kbd className="kbd kbd-xs">tissue-name-side.jpg</kbd></li>
+              <li>Multiple images per view: <kbd className="kbd kbd-xs">tissue-name-top-1.jpg</kbd>, <kbd className="kbd kbd-xs">tissue-name-top-2.jpg</kbd></li>
+              <li>Suffixes removed: view types (-top, -side, -cross) and numbers (-1, -2, -3)</li>
+              <li>Press Enter or click "Check Answer" to submit</li>
+              <li>Use "Reveal" to show the answer if you're stuck</li>
+            </ul>
+          </div>
+        </div>
       </div>
     </div>
   );
