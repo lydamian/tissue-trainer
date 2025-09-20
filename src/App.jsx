@@ -3,7 +3,7 @@
 // The tissue name is derived from the filename (minus extension, hyphens/underscores → spaces).
 // Run with Vite (see chat for setup). This component uses import.meta.glob to load all images.
 
-import React, { useMemo, useState, useEffect, useCallback } from "react";
+import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
 
 // Load all images at build time. Ensure your images live in src/tissues/*
 // Vite will turn these into URLs we can render in <img>.
@@ -60,11 +60,16 @@ export default function App() {
   const [result, setResult] = useState(null);
   const [stats, setStats] = useState(() => ({ correct: 0, total: 0 }));
   const [requireExact, setRequireExact] = useState(false);
+  const inputRef = useRef(null);
 
   useEffect(() => {
     // Restart deck if images change (e.g., during dev HMR)
     setCards(shuffle(dataset));
     setIdx(0);
+    // Focus input on app start
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 100);
   }, [dataset.length]);
 
   const current = cards[idx];
@@ -85,6 +90,10 @@ export default function App() {
     setGuess("");
     setRevealed(false);
     setResult(null);
+    // Focus input after next
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 100);
   }, [cards.length]);
 
   const reshuffle = () => {
@@ -156,10 +165,16 @@ export default function App() {
 
             <div className="form-control">
               <input
-                autoFocus
+                ref={inputRef}
                 value={guess}
                 onChange={(e) => setGuess(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') check(); }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') check();
+                  if (e.key === 'Tab' && e.shiftKey) {
+                    e.preventDefault();
+                    setRevealed(r => !r);
+                  }
+                }}
                 placeholder="Enter your answer..."
                 className="input input-bordered w-full"
               />
