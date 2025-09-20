@@ -136,7 +136,7 @@ export default function App() {
         {/* Main Content */}
         <div className="card lg:card-side bg-base-100 shadow-xl">
           <figure className="lg:w-1/2">
-            <div className="w-96 h-96 bg-base-200 relative overflow-hidden border border-gray-200 mx-auto flex-shrink-0">
+            <div className="w-[500px] h-[400px] bg-base-200 relative overflow-hidden border border-gray-200 mx-auto flex-shrink-0">
               {current && (
                 <img
                   src={current.url}
@@ -215,11 +215,11 @@ export default function App() {
                 </label>
               </div>
 
-              <button onClick={reshuffle} className="btn btn-ghost btn-sm w-full">
+              <button onClick={reshuffle} className="btn btn-outline btn-xs gap-1">
                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                 </svg>
-                Reshuffle Cards
+                Reshuffle
               </button>
             </div>
           </div>
