@@ -48,7 +48,17 @@ function shuffle(arr) {
 }
 
 function normalizeAnswer(s) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  // Common tissue-related words to ignore for matching
+  const commonWords = ['tissue', 'muscle', 'epithelium', 'cartilage', 'connective'];
+
+  let normalized = s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+  // Remove common words from the end and beginning
+  commonWords.forEach(word => {
+    normalized = normalized.replace(new RegExp(`\\b${word}\\b`, 'g'), '').trim();
+  });
+
+  return normalized.replace(/\s+/g, " ").trim();
 }
 
 export default function App() {
@@ -174,6 +184,10 @@ export default function App() {
                     e.preventDefault();
                     setRevealed(r => !r);
                   }
+                  if (e.key === 'Tab' && !e.shiftKey) {
+                    e.preventDefault();
+                    next();
+                  }
                 }}
                 placeholder="Enter your answer..."
                 className="input input-bordered w-full"
@@ -244,14 +258,26 @@ export default function App() {
         <div className="card bg-base-100 shadow-lg mt-6">
           <div className="card-body">
             <h3 className="card-title text-base">How it works:</h3>
-            <ul className="list-disc list-inside space-y-1 text-sm">
-              <li>Filename becomes the answer (e.g., <kbd className="kbd kbd-xs">cardiac-muscle.jpg</kbd> → "cardiac muscle")</li>
-              <li>Multiple views supported: <kbd className="kbd kbd-xs">tissue-name-top.jpg</kbd>, <kbd className="kbd kbd-xs">tissue-name-side.jpg</kbd></li>
-              <li>Multiple images per view: <kbd className="kbd kbd-xs">tissue-name-top-1.jpg</kbd>, <kbd className="kbd kbd-xs">tissue-name-top-2.jpg</kbd></li>
-              <li>Suffixes removed: view types (-top, -side, -cross) and numbers (-1, -2, -3)</li>
-              <li>Press Enter or click "Check Answer" to submit</li>
-              <li>Use "Reveal" to show the answer if you're stuck</li>
-            </ul>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <h4 className="font-semibold text-sm mb-2">How it works:</h4>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  <li>Filename becomes the answer (e.g., <kbd className="kbd kbd-xs">cardiac-muscle.jpg</kbd> → "cardiac muscle")</li>
+                  <li>Multiple views supported: <kbd className="kbd kbd-xs">tissue-name-top.jpg</kbd>, <kbd className="kbd kbd-xs">tissue-name-side.jpg</kbd></li>
+                  <li>Multiple images per view: <kbd className="kbd kbd-xs">tissue-name-top-1.jpg</kbd>, <kbd className="kbd kbd-xs">tissue-name-top-2.jpg</kbd></li>
+                  <li>Suffixes removed: view types (-top, -side, -cross) and numbers (-1, -2, -3)</li>
+                </ul>
+              </div>
+              <div>
+                <h4 className="font-semibold text-sm mb-2">Keyboard shortcuts:</h4>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  <li><kbd className="kbd kbd-xs">Enter</kbd> - Check your answer</li>
+                  <li><kbd className="kbd kbd-xs">Tab</kbd> - Go to next image</li>
+                  <li><kbd className="kbd kbd-xs">Shift</kbd> + <kbd className="kbd kbd-xs">Tab</kbd> - Reveal/hide answer</li>
+                  <li>Input automatically focuses after each action</li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
       </div>
